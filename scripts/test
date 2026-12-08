@@ -5,7 +5,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for source in tests/*.cpp; do
     printf 'Testing %s\n' "$source"
-    "${CXX:-c++}" -std=c++17 -Wall -Wextra "$source" -o "$tmp/test"
+    "${CXX:-c++}" -std=c++17 -Wall -Wextra "$source" src/render.cpp -o "$tmp/test"
     "$tmp/test"
 done
 printf 'All tests passed.\n'
