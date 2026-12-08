@@ -33,11 +33,13 @@ void drawBattery(int segments) {
 void render(Face f) {
     memset(frame, 255, sizeof(frame));
     drawBattery(f.batterySegments());
-    int x = origin;
+    constexpr int oneTrim=glyphs[0].width-glyphs[1].width;
+    const int trim[]={0, f.digit(1)==1 ? oneTrim : 0, 0, f.digit(2)==1 ? oneTrim : 0, 0};
+    int x = origin+(trim[1]+trim[3])/2;
     for (int i = 0; i < 5; ++i) {
         int col = i < 2 ? i : i-1;
         int g = i == 2 ? 10 : f.digit(col);
-        int width = i == 2 ? glyphs[g].width : cell;
+        int width = i == 2 ? glyphs[g].width : cell-trim[i];
         draw(g, x+(width-glyphs[g].width)/2, baseline+glyphs[g].top);
         if (i != 2 && col == f.cursor)
             for (int j = baseline+12; j < baseline+18; ++j)
