@@ -3,6 +3,9 @@ struct Face {
     int minute;
     int cursor;
     int battery = -1;
+    int batterySegments() const {
+        return battery < 0 ? 0 : battery >= 88 ? 7 : battery*8/100;
+    }
     int digit(int i) const {
         const int values[] = {minute / 600, minute / 60 % 10, minute % 60 / 10, minute % 10};
         return values[i];

@@ -20,32 +20,19 @@ void draw(int index, int x, int y) {
                 pixel(x+i, y+j);
 }
 
-void drawBattery(int percent) {
-    char label[5]="--%";
-    if (percent>=0) snprintf(label,sizeof(label),"%d%%",percent);
-    int right=784;
-    for (int i=strlen(label)-1; i>=0; --i) {
-        char c=label[i];
-        int index=12+(c=='%' ? 10 : c=='-' ? 11 : c-'0');
-        right-=glyphs[index].width;
-        draw(index,right,40+glyphs[index].top);
-        right-=2;
-    }
-    int left=right-46;
-    for (int y=0; y<20; ++y) {
-        for (int x=0; x<35; ++x) {
-            bool border=x<2 || x>=33 || y<2 || y>=18;
-            bool fill=y>=4 && y<16 && x>=4 && x<4+(27*percent+50)/100;
-            if (border || fill) pixel(left+x,19+y);
-        }
-        if (y>=6 && y<14)
-            for (int x=35; x<39; ++x) pixel(left+x,19+y);
+void drawBattery(int segments) {
+    constexpr int gap=5, width=(800-6*gap)/7;
+    constexpr int cap[]={2,1,0,0,1,2};
+    for (int i=0; i<segments; ++i) {
+        int left=i*(width+gap);
+        for (int y=0; y<6; ++y)
+            for (int x=cap[y]; x<width-cap[y]; ++x) pixel(left+x,470+y);
     }
 }
 
 void render(Face f) {
     memset(frame, 255, sizeof(frame));
-    drawBattery(f.battery);
+    drawBattery(f.batterySegments());
     int x = origin;
     for (int i = 0; i < 5; ++i) {
         int col = i < 2 ? i : i-1;

@@ -112,7 +112,7 @@ void setup() {
     current.battery=batteryPercent();
     Wire.end();
     bool full=partials>=partialLimit;
-    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor || shown.battery!=current.battery) {
+    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor || shown.batterySegments()!=current.batterySegments()) {
         bool ok=refresh(shown,current,full);
         Serial.printf("%02dh%02d cursor=%d battery=%d %s %s\n",current.minute/60,current.minute%60,current.cursor,current.battery,full?"full":"partial",ok?"ok":"timeout");
         if (ok) { shown=current; partials=full?0:partials+1; }
