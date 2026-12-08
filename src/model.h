@@ -5,7 +5,10 @@ struct Face {
     int battery = -1;
     int lifeHours = 0;
     int batterySegments() const {
-        return battery < 0 ? 0 : battery >= 88 ? 7 : battery*8/100;
+        constexpr int daysPerCharge=30;
+        if (battery<0) return 0;
+        int daysLeft=(battery*daysPerCharge+99)/100;
+        return daysLeft>7 ? 0 : daysLeft==0 ? 1 : daysLeft;
     }
     int digit(int i) const {
         const int values[] = {minute / 600, minute / 60 % 10, minute % 60 / 10, minute % 10};
