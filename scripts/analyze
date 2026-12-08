@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-pio check --skip-packages --fail-on-defect medium
-exec uvx --from lizard==1.17.31 lizard -C 10 -L 60 -w src
+pio check --skip-packages --fail-on-defect medium --fail-on-defect high
+uvx --from ruff==0.14.10 ruff check tools
+printf 'Checking for functions above complexity 10 or length 60...\n'
+exec uvx --from lizard==1.17.31 lizard -C 10 -L 60 -w src tools
