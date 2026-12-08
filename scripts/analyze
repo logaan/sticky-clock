@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+pio check --skip-packages --fail-on-defect medium
+exec uvx --from lizard==1.17.31 lizard -C 10 -L 60 -w src
