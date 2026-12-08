@@ -19,7 +19,7 @@ def glyph(text, size, stroke):
 
 def layout(size):
     shapes = [glyph(c, size, max(1, size//70)) for c in '0123456789']
-    h, top = glyph('h', size//2, 0)
+    h, top = glyph('h', 3*size//4, 0)
     pad = 4
     padded = Image.new('L', (h.width+2*pad, h.height+2*pad))
     padded.paste(h.convert('L'), (pad, pad))
