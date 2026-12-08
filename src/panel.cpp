@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include <SPI.h>
+#include <driver/gpio.h>
+#include <esp_sleep.h>
 #include "face.h"
 #include "panel.h"
 
@@ -87,12 +89,23 @@ void reg(uint8_t cmd, std::initializer_list<uint8_t> bytes = {}) {
 
 bool idle() {
     delay(8);
-    auto start = millis();
+    if (!digitalRead(busy)) return true;
+    auto start=millis();
+    auto pin=gpio_num_t(busy);
+    bool armed=gpio_wakeup_enable(pin,GPIO_INTR_LOW_LEVEL)==ESP_OK &&
+               esp_sleep_enable_gpio_wakeup()==ESP_OK;
     while (digitalRead(busy)) {
-        if (millis()-start > 8000) return false;
+        auto elapsed=millis()-start;
+        if (elapsed>=8000) break;
+        if (armed && esp_sleep_enable_timer_wakeup((8000-elapsed)*1000ULL)==ESP_OK) {
+            if (esp_light_sleep_start()==ESP_OK) continue;
+        }
         delay(3);
     }
-    return true;
+    gpio_wakeup_disable(pin);
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+    return !digitalRead(busy);
 }
 
 void plane(uint8_t cmd, Face f) {

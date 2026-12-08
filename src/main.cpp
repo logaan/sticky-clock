@@ -22,6 +22,7 @@ void board() {
         gpio_set_level(pin,p==45 || p==46);
         gpio_set_direction(pin,GPIO_MODE_OUTPUT);
         gpio_hold_dis(pin);
+        gpio_sleep_sel_dis(pin);
     }
     gpio_deep_sleep_hold_dis();
     for (int p: {ai,up,down}) {
@@ -158,10 +159,13 @@ void setup() {
         else partials=partialLimit;
     }
     Serial.flush();
-    unsigned long released=millis();
-    while (millis()-released<25) {
-        if (!digitalRead(ai) || !digitalRead(up) || !digitalRead(down)) released=millis();
-        delay(2);
+    auto pressed=[] { return !digitalRead(ai) || !digitalRead(up) || !digitalRead(down); };
+    if (cause!=ESP_SLEEP_WAKEUP_TIMER || pressed()) {
+        unsigned long released=millis();
+        while (millis()-released<25) {
+            if (pressed()) released=millis();
+            delay(2);
+        }
     }
     sleepClock();
 }
