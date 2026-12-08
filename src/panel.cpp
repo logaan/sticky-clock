@@ -64,9 +64,13 @@ void render(Face f) {
         int g = i == 2 ? 10 : f.digit(col);
         int width = i == 2 ? glyphs[g].width : cell-trim[i];
         draw(g, x+(width-glyphs[g].width)/2, baseline+glyphs[g].top);
-        if (i != 2 && col == f.cursor)
-            for (int j = baseline+12; j < baseline+18; ++j)
-                for (int k = x; k < x+width; ++k) pixel(k,j);
+        if (i != 2 && col == f.cursor) {
+            const int top=baseline+glyphs[g].top;
+            const int left=max(0,x-4), right=min(800,x+width+4);
+            for (int y=top-6; y<top+glyphs[g].height+6; ++y)
+                for (int k=left; k<right; ++k)
+                    frame[479-y][(799-k)/8] ^= 1 << (k%8);
+        }
         x += width+10;
     }
     if (f.cursor == 4) draw(11, (800-glyphs[11].width)/2, 410);
