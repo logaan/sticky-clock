@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../src/editor.h"
+#include "display/editor.h"
 
 int main() {
     Editor editor;

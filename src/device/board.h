@@ -1,5 +1,5 @@
 #pragma once
-#include "editor.h"
+#include "display/editor.h"
 
 struct Wake {
     Key key;

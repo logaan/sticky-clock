@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../src/upload_time.h"
+#include "clock/upload_time.h"
 
 int main() {
     assert(uploadSeconds("TIME 00:00:00")==0);

@@ -1,11 +1,11 @@
-#include "../src/render.h"
+#include "display/render.h"
 #include <cassert>
 #include <fstream>
 #include <iterator>
 #include <vector>
 
 int main() {
-    std::ifstream file("src/face.bin",std::ios::binary);
+    std::ifstream file("src/display/assets/face.bin",std::ios::binary);
     assert(file);
     std::vector<uint8_t> art{std::istreambuf_iterator<char>(file),{}};
     const Face cases[]={{1394,-1,100},{0,0,1,0},{1394,2,23,-1},{720,4,10,380},{73,1,5,26}};

@@ -1,5 +1,5 @@
 #pragma once
-#include "life.h"
+#include "battery/life.h"
 
 void loadSettings(int &offset, ChargeHistory &history);
 bool saveOffset(int offset);

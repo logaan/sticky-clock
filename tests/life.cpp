@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../src/life.h"
+#include "battery/life.h"
 
 int main() {
     ChargeHistory h;

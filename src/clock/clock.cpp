@@ -1,6 +1,6 @@
 #include "clock.h"
 #include "calendar.h"
-#include "settings.h"
+#include "device/settings.h"
 #include "upload_time.h"
 #include <Arduino.h>
 #include <Wire.h>

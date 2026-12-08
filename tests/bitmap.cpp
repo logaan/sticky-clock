@@ -3,11 +3,11 @@
 #include <fstream>
 #include <iterator>
 #include <vector>
-#include "../src/bitmap.h"
-#include "../src/face.h"
+#include "display/bitmap.h"
+#include "display/assets/face.h"
 
 int main() {
-    std::ifstream file("src/face.bin",std::ios::binary);
+    std::ifstream file("src/display/assets/face.bin",std::ios::binary);
     assert(file);
     std::vector<uint8_t> art{std::istreambuf_iterator<char>(file),{}};
     for (auto g:glyphs) {

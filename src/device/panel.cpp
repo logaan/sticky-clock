@@ -2,12 +2,12 @@
 #include <SPI.h>
 #include <driver/gpio.h>
 #include <esp_sleep.h>
-#include "render.h"
+#include "display/render.h"
 #include "panel.h"
 
 namespace {
 constexpr int cs = 15, dc = 16, reset = 17, busy = 18, enable = 47;
-extern const uint8_t art[] asm("_binary_src_face_bin_start");
+extern const uint8_t art[] asm("_binary_src_display_assets_face_bin_start");
 FrameBuffer frame;
 
 void reg(uint8_t cmd, std::initializer_list<uint8_t> bytes = {}) {

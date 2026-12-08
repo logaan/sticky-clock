@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../src/display_state.h"
+#include "display/display_state.h"
 
 int main() {
     DisplayState state;

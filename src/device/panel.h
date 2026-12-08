@@ -1,3 +1,3 @@
 #pragma once
-#include "model.h"
+#include "display/model.h"
 bool refresh(Face previous, Face current, bool full);

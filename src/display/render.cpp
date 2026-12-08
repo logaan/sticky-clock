@@ -1,6 +1,6 @@
 #include "render.h"
 #include "bitmap.h"
-#include "face.h"
+#include "assets/face.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>

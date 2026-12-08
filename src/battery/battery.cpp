@@ -1,5 +1,5 @@
 #include "battery.h"
-#include "settings.h"
+#include "device/settings.h"
 #include <Wire.h>
 
 namespace {

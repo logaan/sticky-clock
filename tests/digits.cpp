@@ -1,6 +1,6 @@
 #include <cassert>
 #include <initializer_list>
-#include "../src/model.h"
+#include "display/model.h"
 
 int main() {
     const int lastPercent[]={3,6,10,13,16,20,23};

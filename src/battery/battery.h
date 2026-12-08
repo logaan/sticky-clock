@@ -1,6 +1,6 @@
 #pragma once
 #include "life.h"
-#include "model.h"
+#include "display/model.h"
 
 struct Battery {
     int level;

@@ -1,11 +1,11 @@
 #include <Arduino.h>
 #include <Wire.h>
-#include "battery.h"
-#include "board.h"
-#include "clock.h"
-#include "display_state.h"
-#include "panel.h"
-#include "settings.h"
+#include "battery/battery.h"
+#include "device/board.h"
+#include "clock/clock.h"
+#include "display/display_state.h"
+#include "device/panel.h"
+#include "device/settings.h"
 
 namespace {
 RTC_DATA_ATTR Clock clockState;

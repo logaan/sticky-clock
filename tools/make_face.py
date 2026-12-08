@@ -42,6 +42,6 @@ rows = []
 for im, y in shapes:
     rows.append(f'    {{{len(data)}, {im.width}, {im.height}, {y}}}')
     data.extend(im.tobytes())
-Path('src/face.bin').write_bytes(data)
-Path('src/face.h').write_text('#pragma once\nstruct Glyph { int offset, width, height, top; };\nconstexpr Glyph glyphs[] = {\n' + ',\n'.join(rows) + '\n};\n' + f'constexpr int cell = {w}, origin = {(800-width)//2}, baseline = {baseline};\n')
+Path('src/display/assets/face.bin').write_bytes(data)
+Path('src/display/assets/face.h').write_text('#pragma once\nstruct Glyph { int offset, width, height, top; };\nconstexpr Glyph glyphs[] = {\n' + ',\n'.join(rows) + '\n};\n' + f'constexpr int cell = {w}, origin = {(800-width)//2}, baseline = {baseline};\n')
 print(f'{size}px, {width}px wide')

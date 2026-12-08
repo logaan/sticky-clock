@@ -1,5 +1,5 @@
 #include <cassert>
-#include "../src/calendar.h"
+#include "clock/calendar.h"
 
 int main() {
     uint8_t r[]={0x59,0x58,0x23,0x29,0,0x02,0x00};
