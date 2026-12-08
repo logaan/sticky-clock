@@ -6,6 +6,7 @@
 #include <esp_sleep.h>
 #include <sys/time.h>
 #include "panel.h"
+#include "upload_time.h"
 
 namespace {
 constexpr int ai=4, up=5, down=6, partialLimit=20;
@@ -85,12 +86,41 @@ void loadSettings() {
     p.end();
 }
 
-void saveSettings(bool cycle) {
+bool saveSettings(bool cycle) {
     Preferences p;
-    if (!p.begin("clock",false)) return;
-    if (cycle) p.putBytes("cycle",&history,sizeof(history));
-    else p.putInt("offset",clockOffset);
+    if (!p.begin("clock",false)) return false;
+    bool ok=cycle ? p.putBytes("cycle",&history,sizeof(history))==sizeof(history)
+                  : p.putInt("offset",clockOffset)==sizeof(clockOffset);
     p.end();
+    return ok;
+}
+
+void syncUploadTime() {
+    char line[14];
+    size_t length=0;
+    auto start=millis();
+    while (millis()-start<5000) {
+        if (!Serial.available()) { delay(2); continue; }
+        int c=Serial.read();
+        if (c!='\n') {
+            if (length<sizeof(line)) line[length++]=c;
+            continue;
+        }
+        if (length<sizeof(line)) {
+            line[length]=0;
+            int seconds=uploadSeconds(line);
+            if (seconds>=0) {
+                auto raw=rtcRead();
+                if (raw<0) return;
+                clockOffset=seconds-raw%86400;
+                if (!saveSettings(false)) return;
+                Serial.printf("SYNCED %s\n",line+5);
+                Serial.flush();
+                return;
+            }
+        }
+        length=0;
+    }
 }
 
 void sync(int64_t seconds) {
@@ -122,7 +152,11 @@ void setup() {
     auto cause=esp_sleep_get_wakeup_cause();
     uint64_t key=cause==ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
     Wire.begin(1,0,100000);
-    if (cause==ESP_SLEEP_WAKEUP_UNDEFINED) loadSettings();
+    pinMode(9,INPUT);
+    if (cause==ESP_SLEEP_WAKEUP_UNDEFINED) {
+        loadSettings();
+        if (digitalRead(9)) syncUploadTime();
+    }
     auto now=rtcRead();
     if (now>=0) sync(now+clockOffset);
     int minute=time(nullptr)/60%1440;
@@ -143,7 +177,6 @@ void setup() {
     Face current=draft.cursor<0 ? Face{minute,-1} : draft;
     int level=gaugeWord(0x2c);
     current.battery=level<=100 ? level : -1;
-    pinMode(9,INPUT);
     bool usb=digitalRead(9);
     int currentRaw=usb ? gaugeWord(0x0c) : -1;
     constexpr int minChargeCurrentRaw=20;
