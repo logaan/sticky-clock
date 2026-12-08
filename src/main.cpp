@@ -46,6 +46,16 @@ int rtcRead() {
     return (s&0x80) || dec(s)>59 || m>59 || h>23 ? -1 : h*3600+m*60+dec(s);
 }
 
+int batteryPercent() {
+    constexpr uint8_t gauge=0x55, stateOfCharge=0x2c;
+    Wire.beginTransmission(gauge);
+    Wire.write(stateOfCharge);
+    if (Wire.endTransmission(false) || Wire.requestFrom(gauge,2)!=2) return -1;
+    int low=Wire.read();
+    int percent=low | (Wire.read()<<8);
+    return percent<=100 ? percent : -1;
+}
+
 void sync(int seconds) {
     timeval tv{seconds,0};
     settimeofday(&tv,nullptr);
@@ -98,12 +108,13 @@ void setup() {
             draft.cursor=-1;
         } else draft.step(key&(1ULL<<up) ? 1 : -1);
     }
-    Wire.end();
     Face current=draft.cursor<0 ? Face{minute,-1} : draft;
+    current.battery=batteryPercent();
+    Wire.end();
     bool full=partials>=partialLimit;
-    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor) {
+    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor || shown.battery!=current.battery) {
         bool ok=refresh(shown,current,full);
-        Serial.printf("%02dh%02d cursor=%d %s %s\n",current.minute/60,current.minute%60,current.cursor,full?"full":"partial",ok?"ok":"timeout");
+        Serial.printf("%02dh%02d cursor=%d battery=%d %s %s\n",current.minute/60,current.minute%60,current.cursor,current.battery,full?"full":"partial",ok?"ok":"timeout");
         if (ok) { shown=current; partials=full?0:partials+1; }
         else partials=partialLimit;
     }
