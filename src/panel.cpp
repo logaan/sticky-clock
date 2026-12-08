@@ -3,6 +3,7 @@
 #include <driver/gpio.h>
 #include <esp_sleep.h>
 #include "face.h"
+#include "bitmap.h"
 #include "panel.h"
 
 namespace {
@@ -16,10 +17,9 @@ void pixel(int x, int y) {
 
 void draw(int index, int x, int y) {
     const auto g = glyphs[index];
-    for (int j = 0; j < g.height; ++j)
-        for (int i = 0; i < g.width; ++i)
-            if (art[g.offset + j*((g.width+7)/8) + i/8] & (128 >> (i%8)))
-                pixel(x+i, y+j);
+    int bytes=(g.width+7)/8;
+    for (int j=0; j<g.height; ++j)
+        bitmap::drawRow(frame[479-y-j],x,art+g.offset+j*bytes,bytes);
 }
 
 void drawBattery(int segments) {
