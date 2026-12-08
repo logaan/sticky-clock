@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include <Wire.h>
+#include <Preferences.h>
+#include "life.h"
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
 #include <sys/time.h>
@@ -10,6 +12,8 @@ constexpr int ai=4, up=5, down=6, partialLimit=20;
 constexpr uint64_t keys=(1ULL<<ai)|(1ULL<<up)|(1ULL<<down);
 RTC_DATA_ATTR Face shown{0,-1}, draft{0,-1};
 RTC_DATA_ATTR int partials=partialLimit;
+RTC_DATA_ATTR ChargeHistory history;
+RTC_DATA_ATTR int clockOffset=0;
 constexpr int outputs[]={45,46,10,39,41,42,47,48};
 
 void board() {
@@ -29,39 +33,71 @@ void board() {
 int bcd(int n) { return (n/10)*16+n%10; }
 int dec(int n) { return (n/16)*10+n%16; }
 
-bool rtcWrite(int seconds) {
+bool rtcInitialize(int seconds) {
     Wire.beginTransmission(0x51);
     Wire.write(2);
     Wire.write(bcd(seconds%60));
     Wire.write(bcd(seconds/60%60));
     Wire.write(bcd(seconds/3600));
+    for (int v: {1,6,1,0}) Wire.write(v);
     return Wire.endTransmission()==0;
 }
 
-int rtcRead() {
+int64_t rtcRead() {
     Wire.beginTransmission(0x51);
     Wire.write(2);
-    if (Wire.endTransmission(false) || Wire.requestFrom(0x51,3)!=3) return -1;
+    if (Wire.endTransmission(false) || Wire.requestFrom(0x51,7)!=7) return -1;
     int s=Wire.read(), m=dec(Wire.read()&0x7f), h=dec(Wire.read()&0x3f);
-    return (s&0x80) || dec(s)>59 || m>59 || h>23 ? -1 : h*3600+m*60+dec(s);
+    int day=dec(Wire.read()&0x3f);
+    Wire.read();
+    int month=dec(Wire.read()&0x1f), year=dec(Wire.read());
+    bool validTime=!(s&0x80) && dec(s)<60 && m<60 && h<24;
+    if (!validTime || day<1 || day>31 || month<1 || month>12 || year>99) {
+        const char *t=__TIME__;
+        int seconds=validTime ? h*3600+m*60+dec(s) : atoi(t)*3600+atoi(t+3)*60+atoi(t+6);
+        return rtcInitialize(seconds) ? 946684800LL+seconds : -1;
+    }
+    tm date{};
+    date.tm_year=100+year;
+    date.tm_mon=month-1;
+    date.tm_mday=day;
+    date.tm_hour=h;
+    date.tm_min=m;
+    date.tm_sec=dec(s);
+    return mktime(&date);
 }
 
-int batteryPercent() {
-    constexpr uint8_t gauge=0x55, stateOfCharge=0x2c;
+int gaugeWord(uint8_t reg) {
+    constexpr uint8_t gauge=0x55;
     Wire.beginTransmission(gauge);
-    Wire.write(stateOfCharge);
+    Wire.write(reg);
     if (Wire.endTransmission(false) || Wire.requestFrom(gauge,2)!=2) return -1;
     int low=Wire.read();
-    int percent=low | (Wire.read()<<8);
-    return percent<=100 ? percent : -1;
+    return low | (Wire.read()<<8);
 }
 
-void sync(int seconds) {
+void loadSettings() {
+    Preferences p;
+    if (!p.begin("clock",false)) return;
+    clockOffset=p.getInt("offset",0);
+    if (p.isKey("cycle") && p.getBytesLength("cycle")==sizeof(history)) p.getBytes("cycle",&history,sizeof(history));
+    p.end();
+}
+
+void saveSettings(bool cycle) {
+    Preferences p;
+    if (!p.begin("clock",false)) return;
+    if (cycle) p.putBytes("cycle",&history,sizeof(history));
+    else p.putInt("offset",clockOffset);
+    p.end();
+}
+
+void sync(int64_t seconds) {
     timeval tv{seconds,0};
     settimeofday(&tv,nullptr);
 }
 
-void sleepClock(bool editing) {
+void sleepClock() {
     for (auto p: outputs) gpio_hold_en(gpio_num_t(p));
     gpio_deep_sleep_hold_en();
     for (int p: {ai,up,down}) {
@@ -72,11 +108,9 @@ void sleepClock(bool editing) {
         rtc_gpio_pulldown_dis(pin);
     }
     ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup(keys,ESP_EXT1_WAKEUP_ANY_LOW));
-    if (!editing) {
-        timeval tv;
-        gettimeofday(&tv,nullptr);
-        ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup((60-tv.tv_sec%60)*1000000LL-tv.tv_usec));
-    }
+    timeval tv;
+    gettimeofday(&tv,nullptr);
+    ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup((60-tv.tv_sec%60)*1000000LL-tv.tv_usec));
     esp_deep_sleep_start();
 }
 }
@@ -87,14 +121,9 @@ void setup() {
     auto cause=esp_sleep_get_wakeup_cause();
     uint64_t key=cause==ESP_SLEEP_WAKEUP_EXT1 ? esp_sleep_get_ext1_wakeup_status() : 0;
     Wire.begin(1,0,100000);
-    int seconds=rtcRead();
-    if (seconds>=0) sync(seconds);
-    else if (cause==ESP_SLEEP_WAKEUP_UNDEFINED) {
-        const char *t=__TIME__;
-        seconds=atoi(t)*3600+atoi(t+3)*60+atoi(t+6);
-        rtcWrite(seconds);
-        sync(seconds);
-    }
+    if (cause==ESP_SLEEP_WAKEUP_UNDEFINED) loadSettings();
+    auto now=rtcRead();
+    if (now>=0) sync(now+clockOffset);
     int minute=time(nullptr)/60%1440;
     if (key) {
         if (draft.cursor<0) draft={minute,0};
@@ -102,19 +131,29 @@ void setup() {
         else if (draft.cursor==4) {
             if (key&(1ULL<<up)) {
                 minute=draft.minute;
-                rtcWrite(minute*60);
-                sync(minute*60);
+                int64_t raw=now>=0 ? now : time(nullptr)-clockOffset;
+                clockOffset=minute*60-raw%86400;
+                saveSettings(false);
+                sync(raw+clockOffset);
             }
             draft.cursor=-1;
         } else draft.step(key&(1ULL<<up) ? 1 : -1);
     }
     Face current=draft.cursor<0 ? Face{minute,-1} : draft;
-    current.battery=batteryPercent();
+    int level=gaugeWord(0x2c);
+    current.battery=level<=100 ? level : -1;
+    pinMode(9,INPUT);
+    bool usb=digitalRead(9);
+    int currentRaw=usb ? gaugeWord(0x0c) : -1;
+    constexpr int minChargeCurrentRaw=20;
+    bool charging=usb && currentRaw>=0 && int16_t(currentRaw)>=minChargeCurrentRaw;
+    if (history.sample(now,current.battery,usb,charging)) saveSettings(true);
+    if (current.cursor>=0) current.lifeHours=history.status(now,current.battery,usb,charging);
     Wire.end();
     bool full=partials>=partialLimit;
-    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor || shown.batterySegments()!=current.batterySegments()) {
+    if (full || shown.minute!=current.minute || shown.cursor!=current.cursor || shown.batterySegments()!=current.batterySegments() || shown.lifeHours!=current.lifeHours) {
         bool ok=refresh(shown,current,full);
-        Serial.printf("%02dh%02d cursor=%d battery=%d %s %s\n",current.minute/60,current.minute%60,current.cursor,current.battery,full?"full":"partial",ok?"ok":"timeout");
+        Serial.printf("%02dh%02d cursor=%d battery=%d usb=%d charging=%d %s %s\n",current.minute/60,current.minute%60,current.cursor,current.battery,usb,charging,full?"full":"partial",ok?"ok":"timeout");
         if (ok) { shown=current; partials=full?0:partials+1; }
         else partials=partialLimit;
     }
@@ -124,7 +163,7 @@ void setup() {
         if (!digitalRead(ai) || !digitalRead(up) || !digitalRead(down)) released=millis();
         delay(2);
     }
-    sleepClock(draft.cursor>=0 && shown.cursor==draft.cursor && shown.minute==draft.minute);
+    sleepClock();
 }
 
 void loop() {}

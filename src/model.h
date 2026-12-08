@@ -3,6 +3,7 @@ struct Face {
     int minute;
     int cursor;
     int battery = -1;
+    int lifeHours = 0;
     int batterySegments() const {
         return battery < 0 ? 0 : battery >= 88 ? 7 : battery*8/100;
     }

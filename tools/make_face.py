@@ -36,6 +36,7 @@ for size in range(500, 0, -1):
         break
 baseline = (480 - max(y + im.height for im, y in shapes) - min(y for _, y in shapes))//2
 shapes.append(glyph('↑ Set       ↓ Cancel', 48, 0))
+shapes.extend(glyph(s, 34, 0) for s in ('Charging...', 'Learning battery life...', 'Estimated battery life:', 'h', 'd', *'0123456789'))
 data = bytearray()
 rows = []
 for im, y in shapes:

@@ -30,9 +30,32 @@ void drawBattery(int segments) {
     }
 }
 
+void drawLife(int hours) {
+    constexpr int charging=12, learning=13, estimate=14, hour=15, day=16, zero=17;
+    int ids[16], count=0;
+    if (hours<=0) ids[count++]=hours<0 ? charging : learning;
+    else {
+        ids[count++]=estimate;
+        char value[12];
+        snprintf(value,sizeof(value),"%d",hours<48 ? hours : (hours+12)/24);
+        for (const char *c=value; *c; ++c) ids[count++]=zero+*c-'0';
+        ids[count++]=hours<48 ? hour : day;
+    }
+    int width=0;
+    for (int i=0; i<count; ++i)
+        width+=glyphs[ids[i]].width+(i==0 ? 0 : i==1 ? 12 : 3);
+    int x=(800-width)/2;
+    for (int i=0; i<count; ++i) {
+        if (i) x+=i==1 ? 12 : 3;
+        draw(ids[i],x,63+glyphs[ids[i]].top);
+        x+=glyphs[ids[i]].width;
+    }
+}
+
 void render(Face f) {
     memset(frame, 255, sizeof(frame));
     drawBattery(f.batterySegments());
+    if (f.cursor>=0) drawLife(f.lifeHours);
     constexpr int oneTrim=glyphs[0].width-glyphs[1].width;
     const int trim[]={0, f.digit(1)==1 ? oneTrim : 0, 0, f.digit(2)==1 ? oneTrim : 0, 0};
     int x = origin+(trim[1]+trim[3])/2;
