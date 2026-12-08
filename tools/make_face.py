@@ -1,7 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 from urllib.request import urlopen
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 url = 'https://raw.githubusercontent.com/hikikomori82/osifont/2e9aa86a8a09b044e08c00f5a4a2505dc3ca9f6e/osifont.ttf'
 font_data = urlopen(url).read()
@@ -18,7 +18,14 @@ def glyph(text, size, stroke):
 
 
 def layout(size):
-    shapes = [glyph(c, size, max(1, size//70) if c != 'h' else 0) for c in '0123456789h']
+    shapes = [glyph(c, size, max(1, size//70)) for c in '0123456789']
+    h, top = glyph('h', size//2, 0)
+    pad = 4
+    padded = Image.new('L', (h.width+2*pad, h.height+2*pad))
+    padded.paste(h.convert('L'), (pad, pad))
+    light = padded.filter(ImageFilter.MinFilter(5)).convert('1')
+    ink = light.getbbox()
+    shapes.append((light.crop(ink), top-pad+ink[1]))
     w = max(im.width for im, _ in shapes[:10])
     return shapes, w, 4*w + shapes[-1][0].width + 40
 
